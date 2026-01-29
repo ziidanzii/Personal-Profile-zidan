@@ -1,0 +1,66 @@
+/* =========================
+   HERO MICRO DOT OVERLAY
+   ========================= */
+
+#hero.hero {
+	position: relative;
+	overflow: hidden;
+	min-height: 100vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff;
+	background: url("../img/hero-bg.jpg") center/cover no-repeat;
+}
+
+/* Overlay gelap lembut */
+#hero.hero::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		rgba(0,0,0,0.35),
+		rgba(0,0,0,0.45)
+	);
+	z-index: 0;
+}
+
+/* Titik-titik horizontal super halus */
+#hero.hero::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 1;
+
+	background-image:
+		radial-gradient(
+			circle,
+			rgb(255, 166, 0) 0.4px,
+			transparent 0.8px
+		);
+
+	/* Jarak antar titik dan antar baris */
+	background-size: 2px 2px;
+	background-position: 0 0;
+
+	opacity: 0.25;
+}
+
+/* Konten di atas overlay */
+#hero.hero .hero-content {
+	position: relative;
+	z-index: 2;
+	text-align: center;
+	padding: 2rem;
+}
+
+#hero.hero h1 {
+	font-size: clamp(2.5rem, 5vw, 4rem);
+	font-weight: 700;
+}
+
+#hero.hero p {
+	margin-top: 1rem;
+	opacity: 0.9;
+}

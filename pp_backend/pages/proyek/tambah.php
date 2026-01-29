@@ -1,0 +1,93 @@
+<?php
+include __DIR__ . '/../../partials/auth.php';
+require_login();
+include __DIR__ . '/../../partials/koneksi.php';
+
+$errors = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $judul = trim($_POST['judul'] ?? '');
+    $pekerjaan = trim($_POST['pekerjaan'] ?? '');
+    $deskripsi = trim($_POST['deskripsi'] ?? '');
+
+    if ($judul === '') $errors[] = 'Judul harus diisi.';
+    if ($pekerjaan === '') $errors[] = 'Pekerjaan harus diisi.';
+
+    // handle upload
+    $gambar_name = null;
+    if (isset($_FILES['gambar']) && $_FILES['gambar']['error'] !== UPLOAD_ERR_NO_FILE) {
+        $f = $_FILES['gambar'];
+        if ($f['error'] !== UPLOAD_ERR_OK) {
+            $errors[] = 'Upload gambar gagal.';
+        } else {
+            $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+            $allowed = ['jpg','jpeg','png','gif','webp'];
+            if (!in_array($ext, $allowed)) {
+                $errors[] = 'Tipe file tidak diperbolehkan. Gunakan jpg, png, gif, atau webp.';
+            } else {
+                $newname = time() . '_' . bin2hex(random_bytes(6)) . '.' . $ext;
+                // store proyek images in public so frontend can serve them
+                $dest = __DIR__ . '/../../../public/img/proyek/' . $newname;
+                if (!is_dir(dirname($dest))) mkdir(dirname($dest), 0755, true);
+                if (!move_uploaded_file($f['tmp_name'], $dest)) {
+                    $errors[] = 'Gagal menyimpan file gambar.';
+                } else {
+                    $gambar_name = $newname;
+                }
+            }
+        }
+    }
+
+    if (empty($errors)) {
+        $stmt = $mysqli->prepare("INSERT INTO proyek (judul, pekerjaan, deskripsi, gambar) VALUES (?, ?, ?, ?)");
+        $stmt->bind_param('ssss', $judul, $pekerjaan, $deskripsi, $gambar_name);
+        if ($stmt->execute()) {
+            $_SESSION['flash'] = 'Proyek berhasil ditambahkan.';
+            header('Location: index.php'); exit;
+        } else {
+            $errors[] = 'Gagal menyimpan: ' . $stmt->error;
+            // cleanup uploaded file on failure
+            if ($gambar_name && file_exists(__DIR__ . '/../../../public/img/proyek/' . $gambar_name)) @unlink(__DIR__ . '/../../../public/img/proyek/' . $gambar_name);
+        }
+        $stmt->close();
+    }
+}
+include __DIR__ . '/../../partials/header.php';
+?>
+
+<div class="container-fluid px-4">
+    <h1 class="mt-4">Tambah Proyek</h1>
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a href="index.php">Proyek</a></li>
+        <li class="breadcrumb-item active">Tambah</li>
+    </ol>
+
+    <?php foreach ($errors as $e): ?><div class="alert alert-danger"><?php echo htmlspecialchars($e); ?></div><?php endforeach; ?>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label">Judul</label>
+                    <input class="form-control" name="judul" maxlength="255" value="<?php echo htmlspecialchars($_POST['judul'] ?? ''); ?>" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Pekerjaan</label>
+                    <input class="form-control" name="pekerjaan" maxlength="255" value="<?php echo htmlspecialchars($_POST['pekerjaan'] ?? ''); ?>" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Deskripsi</label>
+                    <textarea class="form-control" name="deskripsi" rows="6"><?php echo htmlspecialchars($_POST['deskripsi'] ?? ''); ?></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Gambar</label>
+                    <input type="file" class="form-control" name="gambar" accept="image/*" />
+                    <div class="form-text">Gambar akan disimpan di folder <code>/img/</code>. Tipe yang diperbolehkan: jpg, png, gif, webp.</div>
+                </div>
+                <button class="btn btn-primary">Simpan</button>
+                <a href="index.php" class="btn btn-secondary">Batal</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<?php include __DIR__ . '/../../partials/footer.php'; ?>
